@@ -29,7 +29,9 @@ Expected format:
 
 ## Step 5: Store Data
 
-- Insert into database
+- Insert into `products` (Linked to `user_id`)
+- Insert initial price into `price_history`
+- Log operation in `scrape_logs`
 
 ## Rules
 

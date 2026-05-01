@@ -1,51 +1,31 @@
----
+# 02 - Architecture
 
-# 📄 UPDATED: `02-architecture.md` (ADD VISUAL CONTEXT)
+## Tech Stack
+*   **Backend:** PHP (REST APIs only, no HTML rendering in backend)
+*   **Frontend:** Vanilla JS, HTML, Tailwind CSS (Clean, minimal, monospace-inspired)
+*   **Database:** MySQL (PDO, secure schema)
+*   **Scraping:** Firecrawl API (v2)
 
-```md
-# System Architecture
+## Project Structure
+```text
+Fireflow/
+├── .env
+├── .gitignore
+├── index.php
+├── auth/          # Authentication flows
+├── dashboard/     # User dashboard views
+├── admin/         # Admin management views
+├── api/           # Backend REST endpoints (JSON only)
+├── messaging/     # Notification dispatchers (SMS, Email)
+├── jobs/          # CRON scripts for background tracking
+├── config/        # Environment and DB config
+├── src/           # Core PHP services & classes
+├── database/      # SQL schemas
+└── docs/          # Project documentation
+```
 
-## System Flow Diagram
-
-
-
----
-
-## Flow
-
-[ Firecrawl API ]
-↓
-[ PHP Scraper Service ]
-↓
-[ Data Processing Layer ]
-↓
-[ MySQL Database ]
-↓
-[ GraphQL API ]
-↓
-[ Frontend Dashboard ]
-
----
-
-## Layer Breakdown
-
-### Scraper Layer
-
-- Handles Firecrawl API calls
-- Retrieves raw data
-
-### Processing Layer
-
-- Cleans + structures JSON
-
-### Database Layer
-
-- Stores normalized data
-
-### API Layer
-
-- GraphQL interface
-
-### Frontend Layer
-
-- Tailwind dashboard UI
+## Separation of Concerns (STRICT)
+*   **API:** Must only return JSON. No HTML.
+*   **Frontend:** Handles UI and routing. Consumes APIs.
+*   **Services:** Business logic resides in `src/` (AuthService, ProductService).
+*   **Jobs:** Pure CLI/CRON execution for scheduled tasks.

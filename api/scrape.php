@@ -1,8 +1,18 @@
 <?php
+session_start();
 header('Content-Type: application/json');
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../src/FirecrawlClient.php';
+
+// Ensure user is logged in
+if (!isset($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(["error" => "Unauthorized. Please log in."]);
+    exit;
+}
+
+$user_id = $_SESSION['user_id'];
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -17,6 +27,16 @@ if (!$url) {
     http_response_code(400);
     echo json_encode(["error" => "URL parameter is required."]);
     exit;
+}
+
+function detectSource($url) {
+    $url = strtolower($url);
+    if (strpos($url, 'jumia') !== false) return 'Jumia';
+    if (strpos($url, 'amazon') !== false) return 'Amazon';
+    if (strpos($url, 'jiji') !== false) return 'Jiji';
+    if (strpos($url, 'aliexpress') !== false) return 'AliExpress';
+    if (strpos($url, 'konga') !== false) return 'Konga';
+    return 'Web';
 }
 
 try {
@@ -66,9 +86,7 @@ try {
     
     $extractedData = $response['data']['json'] ?? $response['data']['extract'] ?? null;
     
-    // In v2, if extract provides an object, parse it. Sometimes it's a string that needs decoding if returned as raw JSON.
     if (is_string($extractedData)) {
-        // Remove markdown block if AI returned it despite the prompt
         $extractedData = preg_replace('/```json\n?(.*?)\n?```/s', '$1', $extractedData);
         $extractedData = trim($extractedData);
         $items = json_decode($extractedData, true);
@@ -77,16 +95,12 @@ try {
     }
 
     if (!is_array($items)) {
-        // Try getting it from markdown field if extract format wasn't correctly populated
         throw new Exception("Failed to extract valid JSON array. Raw response: " . json_encode($extractedData));
     }
 
-    // Usually extract response is an array if the schema was provided, or array of items. 
-    // If it's an object containing an array, we might need to handle it.
     if (isset($items['products']) && is_array($items['products'])) {
         $items = $items['products'];
     } elseif (isset($items[0]) === false && !empty($items)) {
-        // It might be an associative array containing the items array.
         $keys = array_keys($items);
         if (is_array($items[$keys[0]])) {
             $items = $items[$keys[0]];
@@ -98,25 +112,45 @@ try {
     $saved = 0;
     $errors = [];
 
-    $stmt = $pdo->prepare("INSERT INTO products (name, description, price, url, image, source_url) VALUES (:name, :description, :price, :url, :image, :source_url)");
+    $stmt = $pdo->prepare("INSERT INTO products (user_id, name, description, price, url, image, source_url, source, category, last_price) VALUES (:user_id, :name, :description, :price, :url, :image, :source_url, :source, :category, :last_price)");
+    $stmtPrice = $pdo->prepare("INSERT INTO price_history (product_id, price) VALUES (:product_id, :price)");
+
+    $category = 'General'; 
+    $source = detectSource($url);
 
     foreach ($items as $item) {
         if (isset($item['name']) && isset($item['price'])) {
             try {
                 $stmt->execute([
+                    ':user_id' => $user_id,
                     ':name' => $item['name'],
                     ':description' => $item['description'] ?? null,
                     ':price' => $item['price'],
                     ':url' => $item['url'] ?? null,
                     ':image' => $item['image'] ?? null,
-                    ':source_url' => $url
+                    ':source_url' => $url,
+                    ':source' => $source,
+                    ':category' => $category,
+                    ':last_price' => $item['price']
                 ]);
+                
+                $product_id = $pdo->lastInsertId();
+                
+                $stmtPrice->execute([
+                    ':product_id' => $product_id,
+                    ':price' => $item['price']
+                ]);
+                
                 $saved++;
             } catch (PDOException $e) {
                 $errors[] = "Failed to save '{$item['name']}': " . $e->getMessage();
             }
         }
     }
+
+    // Log the successful scrape
+    $stmtLog = $pdo->prepare("INSERT INTO scrape_logs (user_id, url, status) VALUES (:user_id, :url, :status)");
+    $stmtLog->execute([':user_id' => $user_id, ':url' => $url, ':status' => 'success']);
 
     echo json_encode([
         "success" => true,
@@ -126,6 +160,14 @@ try {
     ]);
 
 } catch (Exception $e) {
+    // Log the failed scrape
+    try {
+        if (isset($pdo)) {
+            $stmtLog = $pdo->prepare("INSERT INTO scrape_logs (user_id, url, status) VALUES (:user_id, :url, :status)");
+            $stmtLog->execute([':user_id' => $user_id ?? 0, ':url' => $url ?? 'unknown', ':status' => 'failed']);
+        }
+    } catch (Exception $logEx) {}
+
     http_response_code(500);
     echo json_encode(["error" => $e->getMessage()]);
 }

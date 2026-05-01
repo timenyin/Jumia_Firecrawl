@@ -1,0 +1,76 @@
+CREATE DATABASE IF NOT EXISTS fireflow;
+USE fireflow;
+
+-- USERS
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100),
+  email VARCHAR(150) UNIQUE,
+  password VARCHAR(255),
+  role VARCHAR(50) DEFAULT 'user',
+  reset_token VARCHAR(255),
+  token_expiry DATETIME,
+  verification_code VARCHAR(10),
+  verification_expiry DATETIME,
+  is_verified TINYINT(1) DEFAULT 0,
+  google_id VARCHAR(255) UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- PRODUCTS
+CREATE TABLE IF NOT EXISTS products (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  name TEXT NOT NULL,
+  description TEXT,
+  price VARCHAR(50),
+  url TEXT,
+  image TEXT,
+  source_url TEXT,
+  source VARCHAR(50),
+  category VARCHAR(100),
+  last_price VARCHAR(50),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- PRICE HISTORY
+CREATE TABLE IF NOT EXISTS price_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  product_id INT,
+  price VARCHAR(50),
+  recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ALERTS
+CREATE TABLE IF NOT EXISTS alerts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  product_id INT,
+  target_price VARCHAR(50),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- SUBSCRIPTIONS
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  plan VARCHAR(50),
+  status VARCHAR(50),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- NEWSLETTER
+CREATE TABLE IF NOT EXISTS newsletter (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- SCRAPE LOGS
+CREATE TABLE IF NOT EXISTS scrape_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  url TEXT,
+  status VARCHAR(50),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

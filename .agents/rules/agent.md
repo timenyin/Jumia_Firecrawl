@@ -50,6 +50,7 @@ You must generate:
 - Use endpoints:
   - POST /api/scrape.php
   - GET /api/products.php
+  - GET /api/tracking.php
 
 ---
 

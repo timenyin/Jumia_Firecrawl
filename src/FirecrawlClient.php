@@ -1,7 +1,6 @@
 <?php
-
-class FirecrawlClient
-{
+require_once __DIR__ . '/../config/database.php'; // This already loads the .env via its internal loadEnv
+class FirecrawlClient {
     private $baseUrl = 'https://api.firecrawl.dev/v2';
     private $apiKey;
 
